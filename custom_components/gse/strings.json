@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Import GSE settlements",
+        "description": "Select the detail CSV downloaded from the RID portal.",
+        "data": {
+          "csv_file": "RID detail CSV"
+        }
+      },
+      "reconfigure": {
+        "title": "Add GSE settlements",
+        "data": {
+          "csv_file": "RID detail CSV"
+        }
+      }
+    },
+    "error": {
+      "invalid_csv": "Select a valid RID detail CSV.",
+      "report_conflict": "A statement balance differs from the previously imported copy."
+    },
+    "abort": {
+      "already_configured": "The GSE archive is already configured.",
+      "reconfigure_successful": "Import complete."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Accrued balance"
+      },
+      "contracts": {
+        "name": "Imported contracts"
+      },
+      "statements": {
+        "name": "Imported statements"
+      }
+    }
+  }
+}

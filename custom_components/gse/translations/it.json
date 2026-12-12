@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Importa corrispettivi GSE",
+        "description": "Seleziona il CSV di dettaglio scaricato dal portale RID.",
+        "data": {
+          "csv_file": "CSV di dettaglio RID"
+        }
+      },
+      "reconfigure": {
+        "title": "Aggiungi corrispettivi GSE",
+        "data": {
+          "csv_file": "CSV di dettaglio RID"
+        }
+      }
+    },
+    "error": {
+      "invalid_csv": "Seleziona un CSV di dettaglio RID valido.",
+      "report_conflict": "Il saldo di un benestare differisce da quello già importato."
+    },
+    "abort": {
+      "already_configured": "L’archivio GSE è già configurato.",
+      "reconfigure_successful": "Importazione completata."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Saldo di competenza"
+      },
+      "contracts": {
+        "name": "Contratti importati"
+      },
+      "statements": {
+        "name": "Benestare importati"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "domain": "gse",
+  "name": "GSE",
+  "codeowners": [
+    "@EnrCol"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "file_upload"
+  ],
+  "documentation": "https://github.com/EnrCol/ha-gse",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/EnrCol/ha-gse/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
