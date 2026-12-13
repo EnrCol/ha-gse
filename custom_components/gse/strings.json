@@ -17,6 +17,7 @@
     },
     "error": {
       "invalid_csv": "Select a valid RID detail CSV.",
+      "invalid_filename": "Use the original filename of the CSV downloaded from the RID portal.",
       "report_conflict": "A statement balance differs from the previously imported copy."
     },
     "abort": {

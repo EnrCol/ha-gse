@@ -17,6 +17,7 @@
     },
     "error": {
       "invalid_csv": "Seleziona un CSV di dettaglio RID valido.",
+      "invalid_filename": "Usa il nome originale del CSV scaricato dal portale RID.",
       "report_conflict": "Il saldo di un benestare differisce da quello già importato."
     },
     "abort": {

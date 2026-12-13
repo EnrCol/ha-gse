@@ -1,0 +1,5 @@
+Codice Contratto;Codice Impianto;Natura Economica;Periodo;Versione Misura;Tipologia Operazione;Energia Immessa GDR (kWh);%RID;Energia Rem. Netta (kWh);Coefficiente di Perdita;Energia Ritirata (kWh);Energia Cumulata Annua [kWh];Scaglione;Prezzo Ritiro da Configurazione;Prezzo Ritiro (Euro);Formula Testuale Corrispettivo;Formula Numerica Corrispettivo;Corrispettivo - Valore (Euro)
+RIDDEMO1;DEMO;CESSIONE;31/12/2025 23.00.00;1;Primo Calcolo;10;100;10;1;10;10;1;;0,225;Energia x Prezzo;10 * 0,225;-,250000
+RIDDEMO1;DEMO;CESSIONE;01/01/2026 00.00.00;1;Primo Calcolo;20;100;20;1;20;20;1;;0,175;Energia x Prezzo;20 * 0,175;-3,500000
+RIDDEMO1;DEMO;CESSIONE;01/01/2026 01.00.00;1;Primo Calcolo;0;100;0;1;0;20;1;;0,175;Energia x Prezzo;0 * 0,175;0
+RIDDEMO1;DEMO;RICALCOLO;01/01/2026 02.00.00;1;Rettifica;20;100;20;1;20;40;1;;0,025;Energia x Prezzo;20 * 0,025;0,500000

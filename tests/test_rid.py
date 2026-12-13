@@ -51,3 +51,23 @@ class RidTest(unittest.TestCase):
         sample = b"\xef\xbb\xbfBenestare;Numero Pratica;Data;Importo\n"
         sample += b"DEMO-01;RIDDEMO1;2026-03-01;-1.234,56\n"
         self.assertEqual(rid.summarize(rid.parse_report(sample))["balance"], Decimal("1234.56"))
+
+    def test_benestare_export_uses_original_name_period_and_accounting_sign(self):
+        path = ROOT / "tests" / "fixtures" / "Dettaglio_Benestare_RID_00000000000001P_01-GEN-26.csv"
+        report = rid.parse_report(path.read_bytes(), filename=path.name)
+        self.assertEqual(report, [{
+            "contract": "RIDDEMO1",
+            "statement": "00000000000001P",
+            "balances": {"2025": "0.25", "2026": "3"},
+        }])
+        self.assertEqual(rid.summarize(report)["balance"], Decimal("3.25"))
+
+    def test_benestare_copy_keeps_identity_and_requires_a_valid_name(self):
+        path = ROOT / "tests" / "fixtures" / "Dettaglio_Benestare_RID_00000000000001P_01-GEN-26.csv"
+        data = path.read_bytes()
+        original = rid.parse_report(data, filename=path.name)
+        duplicate = rid.parse_report(data, filename=f"{path.stem} (1){path.suffix}")
+        self.assertEqual(rid.merge_reports(original, duplicate), original)
+        for filename in (None, "dettaglio.csv"):
+            with self.subTest(filename=filename), self.assertRaises(rid.InvalidReportFilename):
+                rid.parse_report(data, filename=filename)

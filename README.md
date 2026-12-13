@@ -8,7 +8,7 @@ Integrazione sperimentale per il Ritiro Dedicato. Importa localmente il **CSV di
 2. In **Impostazioni → Dispositivi e servizi**, aggiungi **GSE** e seleziona il CSV di dettaglio già scaricato dal portale RID.
 3. Per aggiungere altri file usa **Riconfigura** nel menu dell'integrazione. Reinviare un benestare con gli stessi totali non altera lo storico. Se i totali dello stesso benestare differiscono, l'importazione viene rifiutata e l'archivio rimane disponibile.
 
-Il parser accetta CSV UTF-8 o Windows-1252 fino a 2 MiB. La struttura di riferimento è quella del dettaglio RID con le colonne `Numero Pratica`, `Benestare`, `Data` e `Importo`. Il parser è verificato su fixture sintetiche. La compatibilità con un file reale scaricato dal portale resta da collaudare.
+Il parser accetta CSV UTF-8 o Windows-1252 fino a 2 MiB. Sono supportati il formato con le colonne `Numero Pratica`, `Benestare`, `Data` e `Importo` e l’export di dettaglio RID con le colonne `Codice Contratto`, `Periodo` e `Corrispettivo - Valore (Euro)`. Per il secondo formato conserva il nome originale `Dettaglio_Benestare_RID_…csv`. L’identificativo del benestare nel nome serve a riconoscere i reinvii.
 
 Il saldo è il totale per competenza dal punto di vista del produttore: gli importi a suo favore sono positivi e i costi negativi. Il saldo descrive i corrispettivi importati. Il CSV non attesta la data valuta o l'incasso. L'integrazione conserva identificativi dei contratti e dei benestare e somme annuali nella configurazione Home Assistant. Il file caricato viene consumato dal componente File Upload di Home Assistant.
 

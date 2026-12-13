@@ -9,14 +9,24 @@ import re
 from typing import TypedDict
 
 MAX_BYTES = 2 * 1024 * 1024
-REQUIRED_COLUMNS = {"numero pratica", "benestare", "data", "importo"}
-ITALIAN_AMOUNT = re.compile(r"[+-]?(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+),[0-9]{1,6}")
+LEGACY_COLUMNS = ("numero pratica", "data", "importo")
+BENESTARE_COLUMNS = ("codice contratto", "periodo", "corrispettivo - valore (euro)")
+BENESTARE_FILENAME = re.compile(
+    r"Dettaglio_Benestare_RID_(?P<statement>[0-9]{6,32}[AP])"
+    r"_[0-9]{2}-[A-Z]{3}-[0-9]{2}(?: \([0-9]+\))?\.csv",
+    re.IGNORECASE | re.ASCII,
+)
+ITALIAN_AMOUNT = re.compile(r"[+-]?(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)?,[0-9]{1,6}")
 DOT_AMOUNT = re.compile(r"[+-]?[0-9]+(?:\.[0-9]{1,6})?")
 COMPETENCE_DATE = re.compile(r"(?P<day>[0-9]{1,2})/(?P<month>[0-9]{1,2})/(?P<year>[0-9]{4})(?:[ T].*)?")
 
 
 class InvalidReport(ValueError):
     """The file is not a supported RID detail report."""
+
+
+class InvalidReportFilename(InvalidReport):
+    """The original filename is needed to identify the benefit statement."""
 
 
 class ReportConflict(ValueError):
@@ -59,7 +69,7 @@ def _year(raw: str) -> str:
     return str(date.fromisoformat(value.split("T", 1)[0].split(" ", 1)[0]).year)
 
 
-def parse_report(data: bytes) -> list[Report]:
+def parse_report(data: bytes, *, filename: str | None = None) -> list[Report]:
     """Read an entire report and convert GSE accounting signs to producer signs."""
     if len(data) > MAX_BYTES or b"\x00" in data:
         raise InvalidReport
@@ -72,8 +82,21 @@ def parse_report(data: bytes) -> list[Report]:
         delimiter = max((";", "\t", ","), key=header.count)
         rows = csv.reader(io.StringIO(text.lstrip()), delimiter=delimiter, strict=True)
         headers = [" ".join(x.casefold().split()) for x in next(rows, [])]
-        if len(set(headers)) != len(headers) or not REQUIRED_COLUMNS.issubset(headers):
+        columns = set(headers)
+        if len(columns) != len(headers):
             raise InvalidReport
+        if {"benestare", *LEGACY_COLUMNS}.issubset(columns):
+            contract_column, period_column, amount_column = LEGACY_COLUMNS
+            file_statement = None
+        elif set(BENESTARE_COLUMNS).issubset(columns):
+            contract_column, period_column, amount_column = BENESTARE_COLUMNS
+            match = BENESTARE_FILENAME.fullmatch(filename or "")
+            if not match:
+                raise InvalidReportFilename
+            file_statement = match["statement"].upper()
+        else:
+            raise InvalidReport
+
         totals: dict[tuple[str, str], dict[str, Decimal]] = defaultdict(
             lambda: defaultdict(Decimal)
         )
@@ -83,14 +106,16 @@ def parse_report(data: bytes) -> list[Report]:
             if len(row) != len(headers):
                 raise InvalidReport
             values = dict(zip(headers, row, strict=True))
-            contract = values["numero pratica"].strip().upper()
-            statement = values["benestare"].strip()
+            contract = values[contract_column].strip().upper()
+            statement = file_statement or values["benestare"].strip()
             if not re.fullmatch(r"RID[A-Z0-9-]{1,48}", contract) or not re.fullmatch(
                 r"[A-Za-z0-9/_-]{1,64}", statement
             ):
                 raise InvalidReport
-            year = _year(values["data"])
-            totals[contract, statement][year] -= _amount(values["importo"])
+            year = _year(values[period_column])
+            totals[contract, statement][year] -= _amount(values[amount_column])
+    except InvalidReport:
+        raise
     except (ValueError, csv.Error) as err:
         raise InvalidReport from err
     if not totals:

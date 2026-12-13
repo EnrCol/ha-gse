@@ -7,7 +7,14 @@ from homeassistant.helpers.selector import FileSelector, FileSelectorConfig
 import probatio as pr
 
 from .const import CSV_FILE, DOMAIN, REPORTS
-from .rid import MAX_BYTES, Report, ReportConflict, merge_reports, parse_report
+from .rid import (
+    MAX_BYTES,
+    InvalidReportFilename,
+    Report,
+    ReportConflict,
+    merge_reports,
+    parse_report,
+)
 
 SCHEMA = pr.Schema({
     pr.Required(CSV_FILE): FileSelector(FileSelectorConfig(accept=".csv")),
@@ -17,7 +24,7 @@ SCHEMA = pr.Schema({
 def _read_upload(hass: HomeAssistant, file_id: str) -> list[Report]:
     """Consume the temporary upload on the executor."""
     with process_uploaded_file(hass, file_id) as path, path.open("rb") as stream:
-        return parse_report(stream.read(MAX_BYTES + 1))
+        return parse_report(stream.read(MAX_BYTES + 1), filename=path.name)
 
 
 class GseConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -42,6 +49,8 @@ class GseConfigFlow(ConfigFlow, domain=DOMAIN):
                 reports = await self.hass.async_add_executor_job(
                     _read_upload, self.hass, user_input[CSV_FILE]
                 )
+            except InvalidReportFilename:
+                errors["base"] = "invalid_filename"
             except (OSError, ValueError):
                 errors["base"] = "invalid_csv"
             else:
