@@ -35,6 +35,7 @@ class PortalTest(unittest.IsolatedAsyncioTestCase):
         for mode, password, error in (
             ("", "errata", portal.LoginRefused), ("codice", "giusta", portal.CodeRequired),
             ("giu", "giusta", portal.PortalError), ("altro_sito", "giusta", portal.PortalChanged),
+            ("due_soggetti", "giusta", portal.PortalChanged),
             ("scaduta", "giusta", portal.PortalError), ("colonne", "giusta", portal.PortalChanged),
         ):
             with self.subTest(mode=mode or "password errata"):

@@ -36,11 +36,13 @@ def archive_store(hass: HomeAssistant) -> Store[dict[str, Any]]:
 
 
 async def with_portal[T](hass: HomeAssistant, action) -> T:
-    """Run action on a portal with its own cookies, dropped at the end."""
+    """Run action on a portal with its own cookies; sign out and drop them at the end."""
     session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=CookieJar(quote_cookie=False))
+    gse = portal.Portal(session)
     try:
-        return await action(portal.Portal(session))
+        return await action(gse)
     finally:
+        await gse.logout()
         session.detach()
 
 

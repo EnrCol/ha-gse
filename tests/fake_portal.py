@@ -1,5 +1,7 @@
 """Synthetic GSE portal: login, single sign-on relay and the two paged lists. No real data."""
 
+from base64 import urlsafe_b64encode
+from hashlib import sha256
 from html import escape
 
 from yarl import URL
@@ -62,28 +64,55 @@ class Response:
     async def text(self, errors=None):
         return self.body
 
+    async def json(self, content_type=None):
+        return self.body
+
 
 class FakePortal:
     """Stands for the aiohttp session. mode changes what the portal does."""
 
     def __init__(self, mode=""):
         self.mode, self.signed, self.states, self.commands, self.logins = mode, False, {}, [], 0
+        self.challenge = self.state = None
 
     def detach(self):
         """Match the session API used by the integration."""
 
-    def request(self, method, url, data=None, allow_redirects=True, timeout=None):
+    def request(self, method, url, data=None, allow_redirects=True, timeout=None, headers=None):
         assert not allow_redirects
         url = URL(url)
-        if url.host == "areaclienti.gse.it":
-            return Response(body=SPA) if self.signed else Response(302, location=f"{AUTH}/oam/server/obrareq.cgi?enc=a%2Bb")
+        if url.path == "/oam/server/logout":
+            self.signed = False
+            return Response(302, location="https://areaclienti.gse.it")
         if url.path == "/oam/server/auth_cred_submit":
             return self._login(data)
-        if url.host == "auth.gse.it":
-            if self.signed:
-                return Response(body=f'<body onload="document.forms[0].submit()"><form method=post action="{RID}'
-                                     'obrar.cgi"><input type=hidden name=token value=SEGRETO></form>')
+        if url.path == "/oauth2/rest/token":
+            assert urlsafe_b64encode(sha256(data["code_verifier"].encode()).digest()).decode().rstrip("=") == self.challenge
+            assert headers and data["code"] == "SEGRETO"
+            return Response(body={"token_type": "Bearer", "access_token": "SEGRETO"})
+        if url.host == "api.gse.it":
+            assert headers["Authorization"] == "Bearer SEGRETO"
+            if url.name == "recupera-identita":
+                return Response(body={"id": "SEGRETO1234", "nome": "SEGRETO"})
+            return Response(body=[{"gblId": "ABC"}] * (2 if self.mode == "due_soggetti" else 1))
+        if url.host == "areaclienti.gse.it":
+            return Response(body=SPA) if self.signed else Response(302, location=f"{AUTH}/oam/server/obrareq.cgi?enc=a%2Bb")
+        if not self.signed:
             return Response(503) if self.mode == "giu" else Response(body=LOGIN)
+        if url.path == "/oauth2/rest/authz":
+            self.challenge, self.state = url.query["code_challenge"], url.query["state"]
+            return Response(302, location="/autoconsent/do.jsp?state=x")
+        if url.path == "/autoconsent/do.jsp":
+            return Response(body='<form id=consentform method=post action="/oauth2/rest/approval"><input type=hidden name=state '
+                                 'value=x><input type=hidden name=act></form><script>act.value="1";frm.submit();</script>')
+        if url.path == "/oauth2/rest/approval":
+            assert data == {"state": "x", "act": "1"}
+            return Response(302, location=f"https://areaclienti.gse.it?code=SEGRETO&state={self.state}")
+        if url.name == "paginaponte.jsp":
+            assert url.query["IdSocieta"] == "ABC"
+            return Response(body=f"""<body onload="firstrun()"><form method=post action="{url.query['successUrl']}">
+                <input type=hidden name=IdUtente value=SEGRETO><input type=hidden name=IdSocieta value=SEGRETO></form>
+                <script>function firstrun() {{ document.forms[0].submit(); }}</script></body>""")
         return self._rid(url, data)
 
     def _login(self, data):
@@ -107,11 +136,9 @@ class FakePortal:
 
     def _rid(self, url, data):
         if data is None:
-            if url.name != "frmhome.aspx":
-                return Response(302, location=f"{AUTH}/oam/server/obrareq.cgi?enc=1")
+            return Response(body="<title>GSE RID - Errore applicazione</title>Accesso non autorizzato")
+        if "IdSocieta" in data:
             return self._page("frmhome.aspx", "")
-        if url.name == "obrar.cgi":
-            return Response(302, location="frmhome.aspx")
         assert "ctl00$mainCopy$btnElimina" not in data
         old = self.states[data["__VIEWSTATE"]]
         target, argument = data.get("__EVENTTARGET", ""), data.get("__EVENTARGUMENT", "")

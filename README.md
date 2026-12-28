@@ -6,7 +6,7 @@ Porta in Home Assistant pagamenti, fatture ed energia del **Ritiro Dedicato** (R
 |---|---|---|
 | Come funziona | Home Assistant accede al portale una volta al mese | Accedi tu e premi un preferito |
 | Credenziali | Salvate nella configurazione di Home Assistant e nei suoi backup | Mai chieste né ricevute |
-| Limite | Si ferma se il GSE chiede un codice di verifica | Un accesso e un clic a ogni lettura |
+| Limite | Si ferma se il GSE chiede un codice di verifica; un solo soggetto associato all'utenza | Un accesso e un clic a ogni lettura |
 
 Il preferito funziona anche con la lettura automatica attiva. Si importano solo fatture, pagamenti e corrispettivi: mai IBAN o numero di contratto.
 
@@ -18,7 +18,7 @@ Il preferito funziona anche con la lettura automatica attiva. Si importano solo 
 ## Lettura automatica
 
 - La prima lettura parte subito, poi una al mese dal giorno 2. Il pulsante **Leggi ora dal portale** ne avvia una a richiesta.
-- Le credenziali vengono inviate solo al modulo di accesso ufficiale `auth.gse.it` e non compaiono in log, attributi o errori. Nel file di configurazione di Home Assistant sono in chiaro, come per ogni integrazione.
+- Le credenziali vengono inviate solo al modulo di accesso ufficiale `auth.gse.it`, la sessione si chiude a fine lettura. Le credenziali non compaiono in log, attributi o errori. Nel file di configurazione di Home Assistant sono in chiaro, come per ogni integrazione.
 - Se il GSE le rifiuta, chiede una nuova password o un codice di verifica, la lettura si ferma e Home Assistant ti avvisa: nessun nuovo tentativo, per non rischiare il blocco dell'account.
 - Se il portale non risponde, riprova dopo un giorno, al massimo tre volte al mese.
 

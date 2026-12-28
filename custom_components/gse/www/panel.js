@@ -117,4 +117,5 @@ class GseImportPanel extends HTMLElement {
     } finally { ok.disabled = false; }
   }
 }
-customElements.define('gse-import-panel', GseImportPanel);
+// The browser may still hold the class of the previous version.
+if (!customElements.get('gse-import-panel')) customElements.define('gse-import-panel', GseImportPanel);
