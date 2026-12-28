@@ -2,39 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "Import GSE settlements",
-        "description": "Select the detail CSV downloaded from the RID portal.",
-        "data": {
-          "csv_file": "RID detail CSV"
-        }
-      },
-      "reconfigure": {
-        "title": "Add GSE settlements",
-        "data": {
-          "csv_file": "RID detail CSV"
-        }
+        "title": "GSE Ritiro Dedicato",
+        "description": "No credentials are needed. After setup, open the integration's settings page and drag the bookmark to your browser."
       }
-    },
-    "error": {
-      "invalid_csv": "Select a valid RID detail CSV.",
-      "invalid_filename": "Use the original filename of the CSV downloaded from the RID portal.",
-      "report_conflict": "A statement balance differs from the previously imported copy."
-    },
-    "abort": {
-      "already_configured": "The GSE archive is already configured.",
-      "reconfigure_successful": "Import complete."
     }
   },
   "entity": {
     "sensor": {
-      "balance": {
-        "name": "Accrued balance"
+      "last_payment": {
+        "name": "Last payment"
       },
-      "contracts": {
-        "name": "Imported contracts"
+      "next_payment": {
+        "name": "Next payment"
       },
-      "statements": {
-        "name": "Imported statements"
+      "received_year": {
+        "name": "Received this year"
+      },
+      "costs_year": {
+        "name": "GSE invoices this year"
+      },
+      "pending": {
+        "name": "To be received"
+      },
+      "energy_year": {
+        "name": "Energy sold this year"
+      },
+      "price_year": {
+        "name": "Average price this year"
+      },
+      "last_import": {
+        "name": "Last import"
       }
     }
   }

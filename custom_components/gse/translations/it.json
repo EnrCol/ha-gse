@@ -2,39 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "Importa corrispettivi GSE",
-        "description": "Seleziona il CSV di dettaglio scaricato dal portale RID.",
-        "data": {
-          "csv_file": "CSV di dettaglio RID"
-        }
-      },
-      "reconfigure": {
-        "title": "Aggiungi corrispettivi GSE",
-        "data": {
-          "csv_file": "CSV di dettaglio RID"
-        }
+        "title": "GSE Ritiro Dedicato",
+        "description": "Non servono credenziali. Dopo la configurazione apri la pagina di importazione dalle impostazioni dell'integrazione e trascina il preferito nel browser."
       }
-    },
-    "error": {
-      "invalid_csv": "Seleziona un CSV di dettaglio RID valido.",
-      "invalid_filename": "Usa il nome originale del CSV scaricato dal portale RID.",
-      "report_conflict": "Il saldo di un benestare differisce da quello già importato."
-    },
-    "abort": {
-      "already_configured": "L’archivio GSE è già configurato.",
-      "reconfigure_successful": "Importazione completata."
     }
   },
   "entity": {
     "sensor": {
-      "balance": {
-        "name": "Saldo di competenza"
+      "last_payment": {
+        "name": "Ultimo pagamento"
       },
-      "contracts": {
-        "name": "Contratti importati"
+      "next_payment": {
+        "name": "Prossimo pagamento"
       },
-      "statements": {
-        "name": "Benestare importati"
+      "received_year": {
+        "name": "Incassato quest'anno"
+      },
+      "costs_year": {
+        "name": "Fatture GSE quest'anno"
+      },
+      "pending": {
+        "name": "Da incassare"
+      },
+      "energy_year": {
+        "name": "Energia venduta quest'anno"
+      },
+      "price_year": {
+        "name": "Prezzo medio quest'anno"
+      },
+      "last_import": {
+        "name": "Ultima importazione"
       }
     }
   }
