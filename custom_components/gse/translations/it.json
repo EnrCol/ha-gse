@@ -3,11 +3,47 @@
     "step": {
       "user": {
         "title": "GSE Ritiro Dedicato",
-        "description": "Non servono credenziali. Dopo la configurazione apri la pagina di importazione dalle impostazioni dell'integrazione e trascina il preferito nel browser."
+        "description": "Con la lettura automatica Home Assistant accede al portale GSE ogni mese: codice fiscale (o User ID) e password restano nella sua configurazione e nei suoi backup. Con il preferito non si salva nessuna credenziale.",
+        "menu_options": {
+          "automatic": "Lettura automatica una volta al mese",
+          "manual": "Solo con il preferito del browser"
+        }
+      },
+      "reconfigure": {
+        "title": "GSE Ritiro Dedicato",
+        "description": "Scegli come arrivano i dati. «Solo con il preferito» cancella le credenziali salvate. I dati già importati restano.",
+        "menu_options": {
+          "automatic": "Lettura automatica una volta al mese",
+          "manual": "Solo con il preferito del browser"
+        }
+      },
+      "automatic": {
+        "title": "Accesso al portale GSE",
+        "description": "Le stesse credenziali che usi nell'Area Clienti GSE. Home Assistant prova subito un accesso e le salva solo se il portale Ritiro Dedicato si apre. Non insistere se vengono rifiutate: controllale prima sul sito.",
+        "data": {
+          "username": "Codice fiscale o User ID",
+          "password": "Password"
+        }
       }
+    },
+    "error": {
+      "invalid_auth": "Il GSE ha rifiutato le credenziali. Controllale sul sito ufficiale prima di riprovare.",
+      "code_required": "Il GSE chiede un codice di verifica: la lettura automatica non è possibile. Usa il preferito.",
+      "password_expired": "Il GSE chiede di cambiare la password: fallo sul sito ufficiale, poi riprova.",
+      "cannot_connect": "Il portale GSE non risponde: riprova più tardi.",
+      "portal_changed": "Accesso o portale diversi dal previsto: i passaggi sono nel registro di Home Assistant."
+    },
+    "abort": {
+      "reauth_successful": "Credenziali aggiornate.",
+      "reconfigure_successful": "Configurazione aggiornata."
     }
   },
   "entity": {
+    "button": {
+      "read_now": {
+        "name": "Leggi ora dal portale"
+      }
+    },
     "sensor": {
       "last_payment": {
         "name": "Ultimo pagamento"
@@ -33,6 +69,33 @@
       "last_import": {
         "name": "Ultima importazione"
       }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Il GSE ha rifiutato le credenziali. Controllale sul sito ufficiale prima di riprovare."
+    },
+    "code_required": {
+      "message": "Il GSE chiede un codice di verifica: la lettura automatica non è possibile. Usa il preferito."
+    },
+    "password_expired": {
+      "message": "Il GSE chiede di cambiare la password: fallo sul sito ufficiale, poi riprova."
+    },
+    "cannot_connect": {
+      "message": "Il portale GSE non risponde: riprova più tardi."
+    },
+    "portal_changed": {
+      "message": "Accesso o portale diversi dal previsto: i passaggi sono nel registro di Home Assistant."
+    }
+  },
+  "issues": {
+    "automatic_failed_code": {
+      "title": "GSE: serve un codice di verifica",
+      "description": "Il GSE ha chiesto un codice di verifica durante l'accesso automatico, che è stato fermato. Importa i dati con il preferito dalla pagina GSE."
+    },
+    "automatic_failed_portal": {
+      "title": "GSE: lettura automatica non riuscita",
+      "description": "Tre tentativi in giorni diversi non sono riusciti. Home Assistant riprova il mese prossimo. Puoi premere «Leggi ora dal portale» o importare con il preferito dalla pagina GSE."
     }
   }
 }

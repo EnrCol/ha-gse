@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0b1
+
+- Lettura automatica una volta al mese con le credenziali del GSE, facoltativa: si attiva da **Riconfigura**.
+- Pulsante «Leggi ora dal portale».
+- Dopo un rifiuto o una richiesta di codice la lettura si ferma e avvisa, senza riprovare.
+
 ## 0.2.0b1
 
 - Importazione dal portale Ritiro Dedicato con un preferito: fatture, pagamenti e corrispettivi mensili, storico compreso.

@@ -15,7 +15,8 @@ async def entry(hass, freezer: FrozenDateTimeFactory):
     freezer.move_to("2026-04-01T10:00:00+00:00")
     assert await async_setup_component(hass, "http", {})
     flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    assert flow["type"] == "menu"
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {"next_step_id": "manual"})
     await hass.async_block_till_done()
     assert result["type"] == "create_entry"
     return result["result"]

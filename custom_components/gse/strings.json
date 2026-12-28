@@ -3,11 +3,47 @@
     "step": {
       "user": {
         "title": "GSE Ritiro Dedicato",
-        "description": "No credentials are needed. After setup, open the integration's settings page and drag the bookmark to your browser."
+        "description": "With the automatic reading Home Assistant signs in to the GSE portal every month: tax code (or User ID) and password stay in its configuration and backups. The bookmark saves no credentials.",
+        "menu_options": {
+          "automatic": "Automatic reading once a month",
+          "manual": "Browser bookmark only"
+        }
+      },
+      "reconfigure": {
+        "title": "GSE Ritiro Dedicato",
+        "description": "Choose how the data arrives. \"Browser bookmark only\" deletes the saved credentials. Imported data is kept.",
+        "menu_options": {
+          "automatic": "Automatic reading once a month",
+          "manual": "Browser bookmark only"
+        }
+      },
+      "automatic": {
+        "title": "GSE portal sign-in",
+        "description": "The same credentials you use in the GSE customer area. Home Assistant signs in once now and saves them only if the Ritiro Dedicato portal opens. If they are refused, check them on the site before trying again.",
+        "data": {
+          "username": "Tax code or User ID",
+          "password": "Password"
+        }
       }
+    },
+    "error": {
+      "invalid_auth": "GSE refused the credentials. Check them on the official site before trying again.",
+      "code_required": "GSE asks for a verification code: the automatic reading is not possible. Use the bookmark.",
+      "password_expired": "GSE asks for a new password: change it on the official site, then try again.",
+      "cannot_connect": "The GSE portal does not answer: try again later.",
+      "portal_changed": "Unexpected sign-in or portal page: the steps are in the Home Assistant log."
+    },
+    "abort": {
+      "reauth_successful": "Credentials updated.",
+      "reconfigure_successful": "Configuration updated."
     }
   },
   "entity": {
+    "button": {
+      "read_now": {
+        "name": "Read the portal now"
+      }
+    },
     "sensor": {
       "last_payment": {
         "name": "Last payment"
@@ -33,6 +69,33 @@
       "last_import": {
         "name": "Last import"
       }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "GSE refused the credentials. Check them on the official site before trying again."
+    },
+    "code_required": {
+      "message": "GSE asks for a verification code: the automatic reading is not possible. Use the bookmark."
+    },
+    "password_expired": {
+      "message": "GSE asks for a new password: change it on the official site, then try again."
+    },
+    "cannot_connect": {
+      "message": "The GSE portal does not answer: try again later."
+    },
+    "portal_changed": {
+      "message": "Unexpected sign-in or portal page: the steps are in the Home Assistant log."
+    }
+  },
+  "issues": {
+    "automatic_failed_code": {
+      "title": "GSE: a verification code is needed",
+      "description": "GSE asked for a verification code during the automatic sign-in, which was stopped. Import the data with the bookmark from the GSE page."
+    },
+    "automatic_failed_portal": {
+      "title": "GSE: automatic reading failed",
+      "description": "Three attempts on different days failed. Home Assistant tries again next month. You can press \"Read the portal now\" or import with the bookmark from the GSE page."
     }
   }
 }

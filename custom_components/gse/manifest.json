@@ -1,14 +1,21 @@
 {
   "domain": "gse",
   "name": "GSE",
-  "codeowners": ["@EnrCol"],
+  "codeowners": [
+    "@EnrCol"
+  ],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/EnrCol/ha-gse",
   "integration_type": "service",
-  "iot_class": "local_push",
+  "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/EnrCol/ha-gse/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.2.0b1"
+  "version": "0.3.0b1"
 }
