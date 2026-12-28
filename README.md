@@ -12,6 +12,8 @@ Il GSE rilascia un accesso di 60 minuti e nessun rinnovo, quindi una lettura aut
 
 Il preferito riapre l'indirizzo di Home Assistant da cui è stato trascinato.
 
+**Browser:** usa Chrome, dallo stesso computer per Home Assistant e portale GSE. Safari non è stato collaudato: il portale Ritiro Dedicato si apre in una scheda nuova e, se non compare, prova a consentire le finestre a comparsa per `areaclienti.gse.it` (**Safari → Impostazioni → Siti web → Finestre a comparsa**).
+
 ## Importazione
 
 1. Entra nell'[Area Clienti GSE](https://areaclienti.gse.it/), apri **Servizi**, poi **Ritiro Dedicato** con **Accedi al portale**.
