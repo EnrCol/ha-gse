@@ -73,9 +73,43 @@ Ogni importazione, in entrambi i modi, rilegge tutto lo storico: aggiorna gli st
 | Da incassare | Importi in pagamento o sotto soglia | Elenco |
 | Energia venduta quest'anno | kWh remunerati, per mese di competenza | Per anno e per mese |
 | Prezzo medio quest'anno | Importo diviso kWh, stessa competenza | |
-| Ultima importazione | Data e ora | Righe in archivio |
+| Ultima importazione | Data e ora | Righe in archivio, documenti archiviati |
 
-### Esempio di card
+### Card
+
+La card si installa con l'integrazione: la trovi tra quelle personalizzate come **Storico GSE**.
+
+```yaml
+type: custom:gse-history-card
+title: Storico Ritiro Dedicato   # facoltativo
+view: payments                   # facoltativo: payments o energy
+```
+
+- **Pagamenti e fatture:** per anno di pagamento, con i mesi di energia, i kWh e il prezzo. Le fatture del GSE si aprono in PDF se sono già archiviate; per i pagamenti ricevuti il portale non dà un documento.
+- **Energia venduta:** kWh ed euro mese per mese, a confronto con l'anno prima.
+
+Se dopo un aggiornamento non compare, ricarica la pagina.
+
+## Archivio dei documenti
+
+L'azione `gse.download_invoices` legge il portale e salva solo quello che manca. Serve la lettura automatica.
+
+| Documento | Nome |
+|---|---|
+| Fattura GSE | `ANNO/AAAA-MM-GG-fattura-gse-NUMERO.pdf` |
+| CSV collegato | `ANNO/AAAA-MM-GG-fattura-gse-NUMERO-imponibile.csv` |
+| Dettaglio mensile | `ANNO/Dettaglio_corrispettivi/AAAA-MM_Dettaglio_Benestare_RID_….csv` |
+| Elenchi completi | `elenco-fatture-e-pagamenti.csv`, `elenco-corrispettivi-mensili.csv` |
+
+I documenti già presenti non vengono mai sovrascritti; i due elenchi si aggiornano a ogni lettura. La cartella predefinita è `media/gse/ritiro_dedicato`.
+
+**Su un NAS**, dopo ogni lettura l'archivio si aggiorna da solo:
+
+1. Collega la condivisione in **Impostazioni → Sistema → Archiviazione**, uso **Condivisione** (compare sotto `/share`).
+2. Crea nella cartella un file `.ha-invoice-archive` che contiene solo `gse`: se il NAS si scollega, Home Assistant se ne accorge e non scrive altrove.
+3. Crea `archivio_bollette.json` nella cartella di configurazione: `{"gse": {"root": "/share/NOME"}}`. È lo stesso file delle integrazioni ATS, Contarina, MyTIM e Plenitude.
+
+### Esempio con i sensori
 
 ```yaml
 type: entities
@@ -104,7 +138,7 @@ Nelle segnalazioni non inserire codice fiscale, password, numeri di pratica o im
 
 ## Rimozione
 
-Elimina **GSE** da **Impostazioni → Dispositivi e servizi**, poi disinstallala dal Marketplace e riavvia. Eliminando la voce si cancellano anche le credenziali e i dati importati, che restano solo nei backup già fatti.
+Elimina **GSE** da **Impostazioni → Dispositivi e servizi**, poi disinstallala dal Marketplace e riavvia. Eliminando la voce si cancellano anche le credenziali e i dati importati, che restano solo nei backup già fatti. I documenti archiviati restano dove sono.
 
 ## Sviluppo
 

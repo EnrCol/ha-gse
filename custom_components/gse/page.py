@@ -17,10 +17,11 @@ class Form:
 
 @dataclass
 class Table:
-    """A table, its own rows only: nested tables keep theirs."""
+    """A table, its own rows only: nested tables keep theirs. buttons holds the image buttons of each row."""
 
     id: str
     rows: list[list[str]] = field(default_factory=list)
+    buttons: list[list[str]] = field(default_factory=list)
     header: int | None = None
 
 
@@ -52,6 +53,8 @@ class Page(HTMLParser):
             self.forms.append(self._form)
         elif tag == "input" and self._form and a.get("name"):
             kind = a.get("type", "text").lower()
+            if kind == "image" and "disabled" not in a and self._open and self._open[-1].rows:
+                self._open[-1].buttons[-1].append(a["name"])
             self._form.types[a["name"]] = kind
             if kind not in NOT_SENT and "disabled" not in a and (kind not in ("checkbox", "radio") or "checked" in a):
                 self._form.fields[a["name"]] = a.get("value", "on" if kind in ("checkbox", "radio") else "")
@@ -68,6 +71,7 @@ class Page(HTMLParser):
             self._cells.append(None)
         elif tag == "tr" and self._open:
             self._open[-1].rows.append([])
+            self._open[-1].buttons.append([])
             self._cells[-1] = None
         elif tag in ("td", "th") and self._open and self._open[-1].rows:
             table = self._open[-1]

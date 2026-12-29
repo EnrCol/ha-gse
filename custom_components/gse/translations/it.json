@@ -86,6 +86,15 @@
     },
     "portal_changed": {
       "message": "Accesso o portale diversi dal previsto: i passaggi sono nel registro di Home Assistant."
+    },
+    "no_credentials": {
+      "message": "Per scaricare i documenti serve la lettura automatica: attivala da Riconfigura."
+    },
+    "archive_unavailable": {
+      "message": "I dati sono aggiornati, ma la cartella dell'archivio non è raggiungibile. Controlla il NAS e riprova."
+    },
+    "documents_failed": {
+      "message": "I dati sono aggiornati, ma {failed} documenti non sono stati scaricati. Riprova: quelli già archiviati vengono saltati."
     }
   },
   "issues": {
@@ -96,6 +105,20 @@
     "automatic_failed_portal": {
       "title": "GSE: lettura automatica non riuscita",
       "description": "Tre tentativi in giorni diversi non sono riusciti. Home Assistant riprova il mese prossimo. Puoi premere «Leggi ora dal portale» o importare con il preferito dalla pagina GSE."
+    },
+    "archive_failed_unavailable": {
+      "title": "GSE: archivio dei documenti non raggiungibile",
+      "description": "I dati sono aggiornati, ma la cartella dell'archivio non è disponibile. Controlla il NAS, poi usa «Scarica i documenti mancanti» (gse.download_invoices)."
+    },
+    "archive_failed_documents": {
+      "title": "GSE: alcuni documenti non sono stati scaricati",
+      "description": "I dati sono aggiornati, ma il portale non ha dato alcuni documenti. Verranno ripresi alla prossima lettura, oppure usa «Scarica i documenti mancanti» (gse.download_invoices)."
+    }
+  },
+  "services": {
+    "download_invoices": {
+      "name": "Scarica i documenti mancanti",
+      "description": "Legge il portale GSE e archivia le fatture e i dettagli mensili che mancano. Quelli già archiviati non vengono toccati."
     }
   }
 }

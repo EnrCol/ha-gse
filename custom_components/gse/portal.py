@@ -5,6 +5,7 @@ exception: only the steps (status, host, path) do.
 """
 
 from base64 import urlsafe_b64encode
+from dataclasses import dataclass
 from datetime import date
 from hashlib import sha256
 from html import unescape
@@ -41,6 +42,10 @@ MONTHS = {
     1: "mese", 2: "anno", 10: "natura economica", 11: "tipologia operazione", 13: "energia rem. netta",
     15: "importo", 16: "data pubblicazione", 17: "stato fattura", 19: "numero fattura", 21: "data pagamento",
 }
+# Image buttons of a row that answer with a file.
+FILES = {"btnDPdf": "pdf", "bntDCsvSbilCna": "csv", "btnDownloadDettaglio": "dettaglio"}
+MAX_FILE = 20 * 1024 * 1024
+FILE_NAME = re.compile(r"""filename\*?=(?:UTF-8'')?"?([^";]+)""", re.I)
 CODE_FIELD = re.compile(r"otp|passcode|totp|mfa|challenge", re.I)
 CODE_TEXT = re.compile(r"codice (?:di verifica|temporaneo|otp|di sicurezza)|autenticazione (?:a due|multi)", re.I)
 
@@ -79,6 +84,23 @@ class PortalChanged(PortalError):
     key = "portal_changed"
 
 
+class NoFile(PortalError):
+    """The portal answered a download with something else."""
+
+    key = "no_file"
+
+
+@dataclass(frozen=True, repr=False)
+class Document:
+    """A file offered in a row of a list, and how to ask for it."""
+
+    kind: str
+    row: list[str]
+    page: Page
+    url: URL
+    button: str
+
+
 def _safe(url: URL) -> str:
     """Host and path only, hiding session ids and any part that looks like an account id."""
     parts = re.sub(r";[^/]*", "", url.path).split("/")
@@ -91,6 +113,7 @@ class Portal:
     def __init__(self, session: aiohttp.ClientSession) -> None:
         self._session = session
         self.steps: list[str] = []
+        self.documents: list[Document] = []
 
     def _fail(self, error: type[PortalError], note: str) -> PortalError:
         self.steps.append(note)
@@ -201,7 +224,7 @@ class Portal:
         except PortalError:
             _LOGGER.debug("Uscita dal portale GSE non confermata")
 
-    async def _post(self, page: Page, url: URL, fields: dict[str, str]) -> tuple[Page, URL]:
+    def _body(self, page: Page, url: URL, fields: dict[str, str]) -> tuple[URL, dict[str, str]]:
         form = page.forms[0] if page.forms else None
         if form is None or "__VIEWSTATE" not in form.fields:
             raise self._fail(PortalError, "sessione scaduta")
@@ -209,11 +232,36 @@ class Portal:
         if not str(target).startswith(RID):
             raise self._fail(PortalChanged, "modulo del portale cambiato")
         # Browsers send these two first; the portal never answers when a large __VIEWSTATE comes before them.
-        body = {"__EVENTTARGET": "", "__EVENTARGUMENT": "", **form.fields, **fields}
-        result = await self._open(target, body)
+        return target, {"__EVENTTARGET": "", "__EVENTARGUMENT": "", **form.fields, **fields}
+
+    async def _post(self, page: Page, url: URL, fields: dict[str, str]) -> tuple[Page, URL]:
+        result = await self._open(*self._body(page, url, fields))
         if not str(result[1]).startswith(RID):
             raise self._fail(PortalError, "sessione scaduta")
         return result
+
+    async def download(self, document: Document) -> tuple[str, bytes]:
+        """Press the button of a row; return the name given by the portal and the content."""
+        url, body = self._body(document.page, document.url, {f"{document.button}.x": "1", f"{document.button}.y": "1"})
+        try:
+            async with self._session.request(
+                "POST", url, data=body, allow_redirects=False, timeout=TIMEOUT,
+            ) as response:
+                kind = response.headers.get("Content-Type", "").partition(";")[0]
+                self.steps.append(f"{response.status} {_safe(url)} {document.kind} {kind}")
+                if response.status != 200:
+                    raise PortalError(self.steps)
+                content = await response.content.read(MAX_FILE + 1)
+                while len(content) <= MAX_FILE and (more := await response.content.read(MAX_FILE + 1 - len(content))):
+                    content += more
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise self._fail(PortalError, type(err).__name__) from None
+        start = content[:200].lstrip(b"\xef\xbb\xbf \r\n\t")
+        good = start.startswith(b"%PDF-") if document.kind == "pdf" else b";" in content[:2000] and start[:1] != b"<"
+        if not good or len(content) > MAX_FILE:
+            raise self._fail(NoFile, "il portale non ha dato il file")
+        name = FILE_NAME.search(response.headers.get("Content-Disposition", ""))
+        return name[1].strip() if name else "", content
 
     async def _menu(self, page: Page, url: URL, item: str) -> tuple[Page, URL]:
         return await self._post(page, url, {"__EVENTTARGET": "ctl00$MainMenu", "__EVENTARGUMENT": item})
@@ -233,8 +281,14 @@ class Portal:
                 head = grid.rows[grid.header]
                 if any(i >= len(head) or not head[i].lower().startswith(label) for i, label in columns.items()):
                     raise self._fail(PortalChanged, f"{grid_id}: colonne cambiate")
-                rows += [[row[i] for i in columns] for n, row in enumerate(grid.rows)
-                         if n != grid.header and len(row) == len(head)]
+                for n, cells in enumerate(grid.rows):
+                    if n == grid.header or len(cells) != len(head):
+                        continue
+                    row = [cells[i] for i in columns]
+                    rows.append(row)
+                    self.documents += [
+                        Document(FILES[kind], row, page, url, button) for button in grid.buttons[n]
+                        if (kind := button.rpartition("$")[2]) in FILES]
             name = grid.id.replace("_", "$")
             if f"'{name}','Page${number + 1}'" not in unescape(page.html):
                 return rows
@@ -242,7 +296,8 @@ class Portal:
         raise self._fail(PortalChanged, "troppe pagine")
 
     async def read(self, username: str, password: str, today: date) -> dict[str, Any]:
-        """Return the same payload the bookmarklet sends."""
+        """Return the same payload the bookmarklet sends; documents keeps the files the lists offer."""
+        self.documents = []
         await self.login(username, password)
         home = await self.open_rid()
         invoices = await self._list(*await self._menu(*home, "GestStoGenFatt"), "gwlElencoFatture", SEARCH, INVOICES)

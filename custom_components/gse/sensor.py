@@ -32,6 +32,11 @@ def _money(key: str, icon: str, value: Callable, attributes: Callable | None = N
     )
 
 
+def _documents(last: dict[str, Any] | None) -> dict[str, Any] | None:
+    return last and {"archiviati": last["saved"] + last["present"], "nuovi": last["saved"],
+                     "non_scaricati": last["failed"], "archivio_disponibile": last["error"] is None}
+
+
 DESCRIPTIONS = (
     _money("last_payment", "mdi:cash-check", lambda d: d["last"] and d["last"]["importo"],
            lambda d: {**(d["last"] or {}), "pagamenti": d["payments"]}),
@@ -55,7 +60,7 @@ DESCRIPTIONS = (
         key="last_import", translation_key="last_import", icon="mdi:database-import",
         device_class=SensorDeviceClass.TIMESTAMP,
         value=lambda d: d["imported"] and datetime.fromisoformat(d["imported"]),
-        attributes=lambda d: {"fatture": d["invoices"]},
+        attributes=lambda d: {"fatture": d["invoices"], "documenti": _documents(d["documents"])},
     ),
 )
 
