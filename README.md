@@ -1,6 +1,26 @@
-# GSE per Home Assistant
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/gse/brand/dark_logo.png">
+  <img alt="GSE Ritiro Dedicato" src="custom_components/gse/brand/logo.png" width="310">
+</picture>
 
-Porta in Home Assistant pagamenti, fatture ed energia del **Ritiro Dedicato** (RID) del GSE, in uno di questi modi:
+# GSE Ritiro Dedicato per Home Assistant
+
+[![Marketplace e HACS: repository personalizzato](https://img.shields.io/badge/Marketplace%20%7C%20HACS-custom%20repository-41BDF5)](#installazione)
+[![Home Assistant 2026.12+](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-18BCF2)](https://www.home-assistant.io/)
+[![Test](https://github.com/EnrCol/ha-gse/actions/workflows/test.yml/badge.svg)](https://github.com/EnrCol/ha-gse/actions/workflows/test.yml)
+[![Licenza: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+Per chi ha un impianto fotovoltaico in **Ritiro Dedicato** (RID): porta in Home Assistant pagamenti, fatture ed energia venduta dal portale del GSE, con tutto lo storico che il portale mostra.
+
+> [!IMPORTANT]
+> **Non ufficiale.** Questo progetto non è affiliato, approvato o supportato dal GSE (Gestore dei Servizi Energetici). Legge le pagine del portale, che non sono documentate e possono cambiare senza preavviso. Logo e icona sono originali, non sono marchi del GSE.
+
+> [!NOTE]
+> **Versione beta.** È collaudata su un solo impianto. Il rifiuto della password e la richiesta di un codice di verifica sono provati soltanto con un portale simulato. Sviluppata con un forte aiuto di agenti AI.
+
+Copre solo il Ritiro Dedicato: Conto Energia, Scambio sul Posto e comunità energetiche non sono letti.
+
+## Due modi per leggere i dati
 
 | | Lettura automatica | Preferito del browser |
 |---|---|---|
@@ -12,8 +32,14 @@ Il preferito funziona anche con la lettura automatica attiva. Si importano solo 
 
 ## Installazione
 
-1. Aggiungi il repository a HACS come integrazione personalizzata (oppure copia `custom_components/gse`) e riavvia.
-2. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → GSE** e scegli il modo. Si cambia quando vuoi con **Riconfigura**; scegliendo il solo preferito le credenziali vengono cancellate.
+Richiede Home Assistant **2026.12** o successiva.
+
+1. Apri **Impostazioni → Marketplace**, scheda **Aggiungi dal collegamento**, oppure [questo link](https://my.home-assistant.io/redirect/marketplace_repository/?owner=EnrCol&repository=ha-gse&category=integration).
+2. Inserisci `https://github.com/EnrCol/ha-gse`, tipo **Integrazione**, e aggiungilo.
+3. Apri **GSE**, scegli **Installa** e riavvia Home Assistant.
+4. In **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** cerca **GSE** e scegli il modo. Si cambia quando vuoi con **Riconfigura**; scegliendo il solo preferito le credenziali vengono cancellate.
+
+In alternativa copia `custom_components/gse` nella cartella `custom_components` di Home Assistant e riavvia.
 
 ## Lettura automatica
 
@@ -26,13 +52,15 @@ Il preferito funziona anche con la lettura automatica attiva. Si importano solo 
 
 Prepara: premi l'ingranaggio dell'integrazione, si apre la pagina di importazione (`/gse-importa`, solo amministratori). Trascina **GSE → HA** nella barra dei preferiti. Il preferito riapre l'indirizzo di Home Assistant da cui è stato trascinato.
 
-**Browser:** usa Chrome, dallo stesso computer per Home Assistant e portale GSE. Safari non è stato collaudato: il portale Ritiro Dedicato si apre in una scheda nuova e, se non compare, prova a consentire le finestre a comparsa per `areaclienti.gse.it` (**Safari → Impostazioni → Siti web → Finestre a comparsa**).
+**Browser:** usa Chrome, dallo stesso computer per Home Assistant e portale GSE. In Safari, nelle prove, il portale Ritiro Dedicato non si è aperto: usa una scheda nuova, quindi puoi provare a consentire le finestre a comparsa per `areaclienti.gse.it` (**Safari → Impostazioni → Siti web → Finestre a comparsa**).
 
 1. Entra nell'[Area Clienti GSE](https://areaclienti.gse.it/), apri **Servizi**, poi **Ritiro Dedicato** con **Accedi al portale**.
 2. Sul portale premi il preferito. Esegue solo le ricerche di *Pagamenti e Fatture → Gestione* e *Corrispettivi RID*.
 3. Si riapre Home Assistant con il riepilogo: controlla e premi **Importa**.
 
 Ogni importazione, in entrambi i modi, rilegge tutto lo storico: aggiorna gli stati e non crea doppioni. Se il portale smette di mostrare gli anni vecchi, quelli già importati restano. Se il formato è diverso dal previsto, l'importazione si ferma e l'archivio non cambia.
+
+![Pagina di importazione con dati di esempio](docs/images/importa.png)
 
 ## Sensori
 
@@ -47,7 +75,38 @@ Ogni importazione, in entrambi i modi, rilegge tutto lo storico: aggiorna gli st
 | Prezzo medio quest'anno | Importo diviso kWh, stessa competenza | |
 | Ultima importazione | Data e ora | Righe in archivio |
 
-## Test
+### Esempio di card
+
+```yaml
+type: entities
+title: Ritiro Dedicato
+entities:
+  - sensor.gse_ultimo_pagamento
+  - sensor.gse_prossimo_pagamento
+  - sensor.gse_da_incassare
+  - sensor.gse_incassato_quest_anno
+  - sensor.gse_energia_venduta_quest_anno
+  - sensor.gse_prezzo_medio_quest_anno
+```
+
+I nomi delle entità sono quelli creati con Home Assistant in italiano: se li hai diversi, correggili.
+
+## Problemi frequenti
+
+| Messaggio | Cosa fare |
+|---|---|
+| Credenziali rifiutate | Prova l'accesso sul [sito del GSE](https://areaclienti.gse.it/), poi aggiorna le credenziali da Home Assistant. Non insistere: l'account può bloccarsi. |
+| Serve un codice di verifica | La lettura automatica non è possibile: usa il preferito. |
+| Il portale non risponde | Attendi: Home Assistant riprova da solo il giorno dopo. |
+| Portale diverso dal previsto | Il GSE ha cambiato le pagine: [apri una segnalazione](https://github.com/EnrCol/ha-gse/issues/new/choose). |
+
+Nelle segnalazioni non inserire codice fiscale, password, numeri di pratica o importi reali. Per i problemi di sicurezza segui [SECURITY.md](SECURITY.md).
+
+## Rimozione
+
+Elimina **GSE** da **Impostazioni → Dispositivi e servizi**, poi disinstallala dal Marketplace e riavvia. Eliminando la voce si cancellano anche le credenziali e i dati importati, che restano solo nei backup già fatti.
+
+## Sviluppo
 
 ```
 python3 -m unittest discover -s tests -t . -v   # richiede aiohttp
@@ -55,3 +114,7 @@ python -m pytest -c tests_ha/pytest.ini --rootdir . tests_ha   # richiede pytest
 ```
 
 I test usano solo dati sintetici.
+
+## Licenza
+
+[MIT](LICENSE)

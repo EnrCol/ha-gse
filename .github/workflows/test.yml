@@ -23,3 +23,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
+  homeassistant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install Home Assistant test harness
+        run: |
+          python -m pip install pytest-homeassistant-custom-component
+          # The harness needs these two with the versions Home Assistant pins, not the latest ones.
+          python - <<'PY' > pinned.txt
+          import json, os, homeassistant
+          root = os.path.join(os.path.dirname(homeassistant.__file__), "components")
+          for name in ("frontend", "bluetooth"):
+              print("\n".join(json.load(open(os.path.join(root, name, "manifest.json")))["requirements"]))
+          PY
+          python -m pip install -r pinned.txt
+      - name: Home Assistant tests
+        run: python -m pytest -q -c tests_ha/pytest.ini --rootdir . tests_ha
+  hacs:
+    # The HACS action refuses private repositories: this check starts by itself once the repository is public.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
