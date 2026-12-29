@@ -140,6 +140,7 @@ class FakePortal:
         if "IdSocieta" in data:
             return self._page("frmhome.aspx", "")
         assert "ctl00$mainCopy$btnElimina" not in data
+        assert list(data)[:2] == ["__EVENTTARGET", "__EVENTARGUMENT"], "the real portal hangs on any other order"
         old = self.states[data["__VIEWSTATE"]]
         target, argument = data.get("__EVENTTARGET", ""), data.get("__EVENTARGUMENT", "")
         self.commands.append(argument or "Ricerca")

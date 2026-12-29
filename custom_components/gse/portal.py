@@ -208,7 +208,9 @@ class Portal:
         target = url.join(URL(form.action, encoded=True)) if form.action else url
         if not str(target).startswith(RID):
             raise self._fail(PortalChanged, "modulo del portale cambiato")
-        result = await self._open(target, {**form.fields, **fields})
+        # Browsers send these two first; the portal never answers when a large __VIEWSTATE comes before them.
+        body = {"__EVENTTARGET": "", "__EVENTARGUMENT": "", **form.fields, **fields}
+        result = await self._open(target, body)
         if not str(result[1]).startswith(RID):
             raise self._fail(PortalError, "sessione scaduta")
         return result
