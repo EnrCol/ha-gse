@@ -104,7 +104,7 @@ Nelle segnalazioni non inserire codice fiscale, password, numeri di pratica o im
 
 ## Rimozione
 
-Elimina **GSE** da **Impostazioni → Dispositivi e servizi**, poi disinstallala dal Marketplace e riavvia. Le credenziali salvate spariscono con la voce, ma restano nei backup già fatti.
+Elimina **GSE** da **Impostazioni → Dispositivi e servizi**, poi disinstallala dal Marketplace e riavvia. Eliminando la voce si cancellano anche le credenziali e i dati importati, che restano solo nei backup già fatti.
 
 ## Sviluppo
 
