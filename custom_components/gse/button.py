@@ -2,11 +2,9 @@
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import archive, portal
 from .const import DOMAIN
 from .coordinator import GseConfigEntry
 
@@ -33,9 +31,4 @@ class GseReadButton(ButtonEntity):
 
     async def async_press(self) -> None:
         """Read the portal."""
-        try:
-            await self._coordinator.async_read_portal()
-        except portal.PortalError as err:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key=err.key) from None
-        except archive.InvalidImport:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="portal_changed") from None
+        await self._coordinator.async_read_now()

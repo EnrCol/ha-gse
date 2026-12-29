@@ -9,14 +9,17 @@ from homeassistant.components import panel_custom, websocket_api
 from homeassistant.components.frontend import async_remove_panel
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from . import archive
-from .const import DOMAIN, PANEL_PATH, STATIC_PATH
-from .coordinator import ISSUE, GseConfigEntry, GseCoordinator, archive_store
+from .card_resource import async_register_card, async_unregister_card
+from .const import CARD_PATH, DOMAIN, PANEL_PATH, PDFJS_PATH, SERVICE_DOWNLOAD, STATIC_PATH
+from .coordinator import ARCHIVE_ISSUE, ISSUE, GseConfigEntry, GseCoordinator, archive_store
+from .invoice_view import GseInvoiceView
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
@@ -26,7 +29,27 @@ WWW = Path(__file__).with_name("www")
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the panel files and register the import command."""
     await hass.http.async_register_static_paths([StaticPathConfig(STATIC_PATH, str(WWW), False)])
+    await async_register_card(hass, CARD_PATH, WWW / "gse-history-card.js", PDFJS_PATH)
     websocket_api.async_register_command(hass, ws_import)
+    websocket_api.async_register_command(hass, ws_history)
+    hass.http.register_view(GseInvoiceView)
+
+    async def download(call: ServiceCall) -> ServiceResponse:
+        """Read the portal now and archive the missing documents."""
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        if not entries or not (coordinator := entries[0].runtime_data).automatic:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_credentials")
+        await coordinator.async_read_now(download=True)
+        result = coordinator.archive["documents"]
+        if result["error"] or result["failed"]:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="archive_unavailable" if result["error"] else "documents_failed",
+                translation_placeholders={"failed": str(result["failed"])})
+        return {key: result[key] for key in ("saved", "present", "failed")}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_DOWNLOAD, download, schema=pr.Schema({}), supports_response=SupportsResponse.OPTIONAL)
     return True
 
 
@@ -55,9 +78,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: GseConfigEntry) -> bool
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: GseConfigEntry) -> None:
-    """Delete the archive: the portal lists can be imported again."""
+    """Delete the data, which can be imported again. The archived documents stay where they are."""
     ir.async_delete_issue(hass, DOMAIN, ISSUE)
+    ir.async_delete_issue(hass, DOMAIN, ARCHIVE_ISSUE)
     await archive_store(hass).async_remove()
+    await async_unregister_card(hass, CARD_PATH)
 
 
 @websocket_api.require_admin
@@ -76,5 +101,19 @@ async def ws_import(
     except archive.InvalidImport as err:
         connection.send_error(msg["id"], "invalid_import", str(err))
         return
+    await entries[0].runtime_data.async_archive()
     data = entries[0].runtime_data.data
     connection.send_result(msg["id"], {"added": added, "invoices": data["invoices"], "last": data["last"]})
+
+
+@websocket_api.websocket_command({pr.Required("type"): "gse/history"})
+@websocket_api.async_response
+async def ws_history(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any],
+) -> None:
+    """Give the card the whole history, which is too long for the attributes of a sensor."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Integrazione GSE non attiva")
+        return
+    connection.send_result(msg["id"], await entries[0].runtime_data.async_history())

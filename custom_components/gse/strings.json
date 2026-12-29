@@ -86,6 +86,15 @@
     },
     "portal_changed": {
       "message": "Unexpected sign-in or portal page: the steps are in the Home Assistant log."
+    },
+    "no_credentials": {
+      "message": "Downloading the documents needs the automatic reading: turn it on from Reconfigure."
+    },
+    "archive_unavailable": {
+      "message": "The data is up to date, but the archive folder cannot be reached. Check the NAS and try again."
+    },
+    "documents_failed": {
+      "message": "The data is up to date, but {failed} documents were not downloaded. Try again: archived ones are skipped."
     }
   },
   "issues": {
@@ -96,6 +105,20 @@
     "automatic_failed_portal": {
       "title": "GSE: automatic reading failed",
       "description": "Three attempts on different days failed. Home Assistant tries again next month. You can press \"Read the portal now\" or import with the bookmark from the GSE page."
+    },
+    "archive_failed_unavailable": {
+      "title": "GSE: document archive not reachable",
+      "description": "The data is up to date, but the archive folder is not available. Check the NAS, then run \"Download missing documents\" (gse.download_invoices)."
+    },
+    "archive_failed_documents": {
+      "title": "GSE: some documents were not downloaded",
+      "description": "The data is up to date, but the portal did not give some documents. The next reading tries again, or run \"Download missing documents\" (gse.download_invoices)."
+    }
+  },
+  "services": {
+    "download_invoices": {
+      "name": "Download missing documents",
+      "description": "Reads the GSE portal and archives the missing invoices and monthly details. Archived ones are left alone."
     }
   }
 }

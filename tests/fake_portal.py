@@ -3,6 +3,7 @@
 from base64 import urlsafe_b64encode
 from hashlib import sha256
 from html import escape
+from io import BytesIO
 
 from yarl import URL
 
@@ -22,25 +23,38 @@ LOGIN = """<html><form action="/oam/server/auth_cred_submit" method="post"><butt
 SPA = "<!doctype html><html><div id=root></div><script src=/static/main.js></script></html>"
 
 
+class Html(str):
+    """A cell that is already markup."""
+
+
+def button(grid, row, name):
+    return Html(f'<input type="image" name="ctl00$mainCopy${grid}$ctl{row:02d}${name}" src="x.png">')
+
+
 def invoices():
     rows = []
     for year in (2026, 2025):
         for month in range(12, 0, -1):
-            rows.append(["SEGRETO", str(year), "Corrispettivi Produttore", "Pagata", f"{year}{month:02d}R",
-                         f"20/{month:02d}/{year}", f"28/{month:02d}/{year}", "1.050,00", *[""] * 5])
+            cost, n = month == 1, len(rows) % 10 + 2
+            files = [button("gwlElencoFatture", n, "btnDett"), button("gwlElencoFatture", n, "btnDPdf"),
+                     button("gwlElencoFatture", n, "bntDCsvSbilCna") if year == 2026 else "", ""] if cost else [""] * 4
+            rows.append(["SEGRETO", str(year), "Fattura GSE" if cost else "Corrispettivi Produttore", "Pagata",
+                         f"{year}01" if cost else f"{year}{month:02d}R",
+                         f"20/{month:02d}/{year}", f"28/{month:02d}/{year}", "1.050,00", "", *files])
     return rows
 
 
 def months(year):
     return [["SEGRETO", str(month), year, "ATTIVA", "1", "IM", "", "FTV", "Sole", "PO", nature, "Primo Calcolo",
              "500,0", "500,0000", "510,0", "-50,000000" if nature == "CESSIONE" else "0", f"21/{month:02d}/{year} 14:22:27",
-             "Pagata", "Pagata", f"{year}{month:02d}R", "", f"28/{month:02d}/{year} 00:00:00", "", ""]
-            for month in range(12, 0, -1) for nature in ("CESSIONE", "PN_CES")]
+             "Pagata", "Pagata", f"{year}{month:02d}R", "", f"28/{month:02d}/{year} 00:00:00", "",
+             button("gwlBenestareRid", ((12 - month) * 2 + (nature == "PN_CES")) % 10 + 2, "btnDownloadDettaglio")]
+            for month in range(12, 0, -1) for nature in ("CESSIONE", "PN_CES") if int(year) < 2027]
 
 
 def grid(name, head, rows, page):
     total = -(-len(rows) // 10)
-    body = "".join("<tr>" + "".join(f"<td>{escape(cell) or '&nbsp;'}</td>" for cell in row) + "</tr>"
+    body = "".join("<tr>" + "".join(f"<td>{(cell if isinstance(cell, Html) else escape(cell)) or '&nbsp;'}</td>" for cell in row) + "</tr>"
                    for row in rows[(page - 1) * 10:page * 10])
     links = "".join(
         f"<td><span>{n}</span></td>" if n == page else
@@ -51,9 +65,17 @@ def grid(name, head, rows, page):
 
 
 class Response:
-    def __init__(self, status=200, body="", location=None):
+    def __init__(self, status=200, body="", location=None, headers=None):
         self.status, self.body = status, body
-        self.headers = {"Location": location} if location else {}
+        self.headers = headers or ({"Location": location} if location else {})
+        self.content = BytesIO(body if isinstance(body, bytes) else str(body).encode())
+        self.content.read = self._chunk(self.content.read)
+
+    @staticmethod
+    def _chunk(read):
+        async def chunk(size):
+            return read(min(size, 7))
+        return chunk
 
     async def __aenter__(self):
         return self
@@ -73,6 +95,7 @@ class FakePortal:
 
     def __init__(self, mode=""):
         self.mode, self.signed, self.states, self.commands, self.logins = mode, False, {}, [], 0
+        self.files = []
         self.challenge = self.state = None
 
     def detach(self):
@@ -134,6 +157,24 @@ class FakePortal:
             <a href="javascript:__doPostBack('ctl00$MainMenu','GestStoGenFatt')">Gestione</a>{body}
             <input type=submit name="ctl00$mainCopy$btnElimina" value=X></form>""")
 
+    def _file(self, state, pressed):
+        """Answer the button of a row as the portal does: with a file."""
+        row, kind = int(pressed.split("$ctl")[-1][:2]) - 2, pressed.rpartition("$")[2]
+        rows = invoices() if state["page"] == "GestStoGenFatt" else months(state["year"])
+        cells = rows[(state["n"] - 1) * 10 + row]
+        assert pressed in "".join(cells), "a button of another page"
+        self.files.append((kind, cells[4 if kind != "btnDownloadDettaglio" else 1]))
+        if self.mode == "senza_file":
+            return Response(body="<html>Errore</html>", headers={"Content-Type": "text/html"})
+        if kind == "btnDPdf":
+            return Response(body=b"%PDF-1.4 " + cells[4].encode(), headers={
+                "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=Fattura.pdf"})
+        name = "Imponibile.csv"
+        if kind == "btnDownloadDettaglio":
+            name = f"Dettaglio_Benestare_RID_{cells[2]}00{int(cells[1]):02d}{'P' if cells[10] == 'CESSIONE' else 'A'}_29-DIC-26.csv"
+        return Response(body='"Codice";"Valore"\r\n"1";2\r\n'.encode("utf-8-sig"), headers={
+            "Content-Type": "text/csv", "Content-Disposition": f'attachment; filename="{name}"'})
+
     def _rid(self, url, data):
         if data is None:
             return Response(body="<title>GSE RID - Errore applicazione</title>Accesso non autorizzato")
@@ -143,6 +184,8 @@ class FakePortal:
         assert list(data)[:2] == ["__EVENTTARGET", "__EVENTARGUMENT"], "the real portal hangs on any other order"
         old = self.states[data["__VIEWSTATE"]]
         target, argument = data.get("__EVENTTARGET", ""), data.get("__EVENTARGUMENT", "")
+        if pressed := next((name[:-2] for name in data if name.endswith(".x")), None):
+            return self._file(old, pressed)
         self.commands.append(argument or "Ricerca")
         if self.mode == "scaduta":
             return Response(body="<title>Errore applicazione</title><form></form>")

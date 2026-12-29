@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0b1
+
+- Card «Storico GSE»: tutti i pagamenti con i mesi a cui si riferiscono, le fatture del GSE con il PDF, l'energia venduta mese per mese.
+- Archivio dei documenti: fatture in PDF, CSV collegati, dettagli mensili ed elenchi, senza doppioni. Automatico con una cartella sul NAS, altrimenti a richiesta con l'azione `gse.download_invoices`.
+- Se l'archivio non è raggiungibile i dati si aggiornano lo stesso e Home Assistant avvisa.
+
 ## 0.3.0b2
 
 - Icona e logo dell'integrazione.

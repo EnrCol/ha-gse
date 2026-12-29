@@ -161,4 +161,22 @@ def summarize(archive: dict[str, Any], today: date) -> dict[str, Any]:
                     "prezzo": price(e, a)} for (y, m), (e, a) in sorted(by_month.items(), reverse=True)[:24]],
         "imported": archive["imported"],
         "invoices": len(archive["invoices"]),
+        "documents": archive.get("documents"),
+    }
+
+
+def history(archive: dict[str, Any], today: date) -> dict[str, Any]:
+    """The whole archive for the card: payments and costs, and the energy sold month by month."""
+    months: dict[tuple[str, str], list[Decimal]] = defaultdict(lambda: [Decimal(0), Decimal(0)])
+    for item in archive["months"]:
+        if item["nature"] == SALE and item["energy"] is not None:
+            total = months[f"{item['year']}-{item['month']:02d}", item["number"]]
+            total[0] += Decimal(item["energy"])
+            total[1] += Decimal(item["amount"])
+    return {
+        "oggi": today.isoformat(),
+        "fatture": [{"tipo": i["kind"], "numero": i["number"], "emissione": i["issued"], "pagamento": i["paid"],
+                     "importo": float(i["amount"]), "stato": i["status"]} for i in archive["invoices"]],
+        "mesi": [{"mese": month, "numero": number, "kwh": float(e), "importo": float(a)}
+                 for (month, number), (e, a) in sorted(months.items())],
     }

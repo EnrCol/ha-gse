@@ -14,9 +14,12 @@ jobs:
         run: |
           pip install aiohttp
           python -m unittest discover -s tests -t . -v
+      - name: Modules shared with the other utility integrations
+        run: sha256sum -c common.sha256
       - name: JavaScript syntax
         run: |
           node --check custom_components/gse/www/bookmarklet.js
+          node --check custom_components/gse/www/gse-history-card.js
           node --input-type=module --check < custom_components/gse/www/panel.js
   hassfest:
     runs-on: ubuntu-latest
