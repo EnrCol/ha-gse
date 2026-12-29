@@ -135,9 +135,16 @@ class GseHistoryCard extends HTMLElement {
     });
     return out;
   }
+  // Months paid by a row. A payment still below the threshold has no number, its months a provisional one.
+  mesiDi(f, mesi) {
+    if (f.numero) return mesi.filter(x => x.numero === f.numero);
+    const noti = new Set(this.d.fatture.map(x => x.numero)), liberi = mesi.filter(x => !x.numero || !noti.has(x.numero));
+    const pari = l => Math.abs(l.reduce((s, x) => s + x.importo, 0) - f.importo) < 0.02;
+    return pari(liberi) ? liberi : liberi.filter(x => pari([x])).slice(0, 1);
+  }
   riga(f, mesi) {
     const r = this.e("div", "r"), testo = this.e("div"), costo = f.tipo === "costo";
-    const m = costo ? [] : mesi.filter(x => x.numero === f.numero);
+    const m = costo ? [] : this.mesiDi(f, mesi);
     const kwh = m.reduce((s, x) => s + x.kwh, 0), nome = x => MESI[+x.mese.slice(5) - 1] + " " + x.mese.slice(0, 4);
     testo.append(this.e("div", "", costo ? "Fattura GSE n. " + f.numero : m.length ? "Energia di " + (m.length > 1 ? (m[0].mese.slice(0, 4) === m.at(-1).mese.slice(0, 4) ? nome(m[0]).slice(0, 3) : nome(m[0])) + " – " + nome(m.at(-1)) : nome(m[0])) : "Corrispettivo"));
     const quando = !f.pagamento ? (f.stato || "In attesa") + ", pagamento non ancora fissato" : f.pagamento > this.d.oggi ? "Accredito previsto il " + giorno(f.pagamento)
