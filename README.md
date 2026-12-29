@@ -1,25 +1,57 @@
 # GSE per Home Assistant
 
-Integrazione sperimentale per il Ritiro Dedicato. Importa localmente il **CSV di dettaglio del corrispettivo** e crea tre sensori: saldo di competenza, contratti e benestare importati. Il sensore del saldo include i totali per anno di competenza.
+Porta in Home Assistant pagamenti, fatture ed energia del **Ritiro Dedicato** (RID) del GSE, in uno di questi modi:
 
-## Installazione e importazione
+| | Lettura automatica | Preferito del browser |
+|---|---|---|
+| Come funziona | Home Assistant accede al portale una volta al mese | Accedi tu e premi un preferito |
+| Credenziali | Salvate nella configurazione di Home Assistant e nei suoi backup | Mai chieste né ricevute |
+| Limite | Si ferma se il GSE chiede un codice di verifica; un solo soggetto associato all'utenza | Un accesso e un clic a ogni lettura |
 
-1. Aggiungi questo repository a HACS come repository personalizzato di tipo integrazione, oppure copia la cartella `custom_components/gse` nella configurazione di Home Assistant e riavvia.
-2. In **Impostazioni → Dispositivi e servizi**, aggiungi **GSE** e seleziona il CSV di dettaglio già scaricato dal portale RID.
-3. Per aggiungere altri file usa **Riconfigura** nel menu dell'integrazione. Reinviare un benestare con gli stessi totali non altera lo storico. Se i totali dello stesso benestare differiscono, l'importazione viene rifiutata e l'archivio rimane disponibile.
+Il preferito funziona anche con la lettura automatica attiva. Si importano solo fatture, pagamenti e corrispettivi: mai IBAN o numero di contratto.
 
-Il parser accetta CSV UTF-8 o Windows-1252 fino a 2 MiB. Sono supportati il formato con le colonne `Numero Pratica`, `Benestare`, `Data` e `Importo` e l’export di dettaglio RID con le colonne `Codice Contratto`, `Periodo` e `Corrispettivo - Valore (Euro)`. Per il secondo formato conserva il nome originale `Dettaglio_Benestare_RID_…csv`. L’identificativo del benestare nel nome serve a riconoscere i reinvii.
+## Installazione
 
-Il saldo è il totale per competenza dal punto di vista del produttore: gli importi a suo favore sono positivi e i costi negativi. Il saldo descrive i corrispettivi importati. Il CSV non attesta la data valuta o l'incasso. L'integrazione conserva identificativi dei contratti e dei benestare e somme annuali nella configurazione Home Assistant. Il file caricato viene consumato dal componente File Upload di Home Assistant.
+1. Aggiungi il repository a HACS come integrazione personalizzata (oppure copia `custom_components/gse`) e riavvia.
+2. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → GSE** e scegli il modo. Si cambia quando vuoi con **Riconfigura**; scegliendo il solo preferito le credenziali vengono cancellate.
 
-## Stato
+## Lettura automatica
 
-Prova iniziale. L'integrazione lavora sui file importati. L'accesso a GSE, il polling, la riautenticazione e il download automatizzato di documenti dipendono dalla validazione separata del flusso di autenticazione.
+- La prima lettura parte subito, poi una al mese dal giorno 2. Il pulsante **Leggi ora dal portale** ne avvia una a richiesta.
+- Le credenziali vengono inviate solo al modulo di accesso ufficiale `auth.gse.it`, la sessione si chiude a fine lettura. Le credenziali non compaiono in log, attributi o errori. Nel file di configurazione di Home Assistant sono in chiaro, come per ogni integrazione.
+- Se il GSE le rifiuta, chiede una nuova password o un codice di verifica, la lettura si ferma e Home Assistant ti avvisa: nessun nuovo tentativo, per non rischiare il blocco dell'account.
+- Se il portale non risponde, riprova dopo un giorno, al massimo tre volte al mese.
+
+## Preferito
+
+Prepara: premi l'ingranaggio dell'integrazione, si apre la pagina di importazione (`/gse-importa`, solo amministratori). Trascina **GSE → HA** nella barra dei preferiti. Il preferito riapre l'indirizzo di Home Assistant da cui è stato trascinato.
+
+**Browser:** usa Chrome, dallo stesso computer per Home Assistant e portale GSE. Safari non è stato collaudato: il portale Ritiro Dedicato si apre in una scheda nuova e, se non compare, prova a consentire le finestre a comparsa per `areaclienti.gse.it` (**Safari → Impostazioni → Siti web → Finestre a comparsa**).
+
+1. Entra nell'[Area Clienti GSE](https://areaclienti.gse.it/), apri **Servizi**, poi **Ritiro Dedicato** con **Accedi al portale**.
+2. Sul portale premi il preferito. Esegue solo le ricerche di *Pagamenti e Fatture → Gestione* e *Corrispettivi RID*.
+3. Si riapre Home Assistant con il riepilogo: controlla e premi **Importa**.
+
+Ogni importazione, in entrambi i modi, rilegge tutto lo storico: aggiorna gli stati e non crea doppioni. Se il portale smette di mostrare gli anni vecchi, quelli già importati restano. Se il formato è diverso dal previsto, l'importazione si ferma e l'archivio non cambia.
+
+## Sensori
+
+| Sensore | Valore | Attributi |
+|---|---|---|
+| Ultimo pagamento | Ultimo incasso con data già passata | Ultimi 24 pagamenti |
+| Prossimo pagamento | Primo accredito con data futura | Data e numero |
+| Incassato quest'anno | Pagamenti ricevuti, per data di pagamento | Incassato, costi e netto per anno |
+| Fatture GSE quest'anno | Costi fatturati dal GSE | |
+| Da incassare | Importi in pagamento o sotto soglia | Elenco |
+| Energia venduta quest'anno | kWh remunerati, per mese di competenza | Per anno e per mese |
+| Prezzo medio quest'anno | Importo diviso kWh, stessa competenza | |
+| Ultima importazione | Data e ora | Righe in archivio |
 
 ## Test
 
-`python3 -m unittest discover -s tests -v`
+```
+python3 -m unittest discover -s tests -t . -v   # richiede aiohttp
+python -m pytest -c tests_ha/pytest.ini --rootdir . tests_ha   # richiede pytest-homeassistant-custom-component
+```
 
-I file in `tests/fixtures/` contengono esclusivamente dati sintetici.
-
-[Documentazione ufficiale GSE per il Ritiro Dedicato](https://www.gse.it/servizi-per-te/fotovoltaico/ritiro-dedicato)
+I test usano solo dati sintetici.

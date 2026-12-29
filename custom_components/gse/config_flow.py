@@ -1,71 +1,73 @@
-"""Configuration flow for importing GSE RID settlement CSVs."""
+"""Config flow: monthly reading with saved credentials, or only the bookmark."""
 
-from homeassistant.components.file_upload import process_uploaded_file
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.selector import FileSelector, FileSelectorConfig
+from collections.abc import Mapping
+import logging
+from typing import Any
+
 import probatio as pr
 
-from .const import CSV_FILE, DOMAIN, REPORTS
-from .rid import (
-    MAX_BYTES,
-    InvalidReportFilename,
-    Report,
-    ReportConflict,
-    merge_reports,
-    parse_report,
-)
+from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, ConfigFlow, ConfigFlowResult
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.util import dt as dt_util
 
+from .const import CONF_SAVED, DOMAIN
+from .coordinator import with_portal
+from .portal import Portal, PortalError
+
+_LOGGER = logging.getLogger(__name__)
 SCHEMA = pr.Schema({
-    pr.Required(CSV_FILE): FileSelector(FileSelectorConfig(accept=".csv")),
+    pr.Required(CONF_USERNAME): TextSelector(TextSelectorConfig(autocomplete="username")),
+    pr.Required(CONF_PASSWORD): TextSelector(
+        TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")),
 })
 
 
-def _read_upload(hass: HomeAssistant, file_id: str) -> list[Report]:
-    """Consume the temporary upload on the executor."""
-    with process_uploaded_file(hass, file_id) as path, path.open("rb") as stream:
-        return parse_report(stream.read(MAX_BYTES + 1), filename=path.name)
-
-
 class GseConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up or add a report to the local GSE archive."""
+    """Create or change the only GSE entry."""
 
     VERSION = 1
 
-    async def async_step_user(self, user_input=None) -> ConfigFlowResult:
-        """Create a single archive."""
-        await self.async_set_unique_id("rid_csv")
-        self._abort_if_unique_id_configured()
-        return await self._async_import("user", user_input)
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Choose how the data arrives."""
+        return self.async_show_menu(step_id="user", menu_options=["automatic", "manual"])
 
-    async def async_step_reconfigure(self, user_input=None) -> ConfigFlowResult:
-        """Add a report to the existing archive."""
-        return await self._async_import("reconfigure", user_input)
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Add, change or remove the credentials."""
+        return self.async_show_menu(step_id="reconfigure", menu_options=["automatic", "manual"])
 
-    async def _async_import(self, step_id, user_input) -> ConfigFlowResult:
-        errors = {}
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The portal refused the saved credentials."""
+        return await self.async_step_automatic()
+
+    async def async_step_automatic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Try the credentials once and save them only if the portal opens."""
+        errors: dict[str, str] = {}
         if user_input is not None:
+            username, password = user_input[CONF_USERNAME].strip(), user_input[CONF_PASSWORD]
+
+            async def check(gse: Portal) -> None:
+                await gse.login(username, password)
+                await gse.open_rid()
+
             try:
-                reports = await self.hass.async_add_executor_job(
-                    _read_upload, self.hass, user_input[CSV_FILE]
-                )
-            except InvalidReportFilename:
-                errors["base"] = "invalid_filename"
-            except (OSError, ValueError):
-                errors["base"] = "invalid_csv"
+                await with_portal(self.hass, check)
+            except PortalError as err:
+                _LOGGER.warning("Accesso al portale GSE non riuscito (%s): %s", err, " > ".join(err.steps))
+                errors["base"] = err.key
             else:
-                if step_id == "user":
-                    self._abort_if_unique_id_configured()
-                    return self.async_create_entry(
-                        title="GSE Ritiro Dedicato", data={REPORTS: reports}
-                    )
-                entry = self._get_reconfigure_entry()
-                try:
-                    combined = merge_reports(entry.data[REPORTS], reports)
-                except ReportConflict:
-                    errors["base"] = "report_conflict"
-                else:
-                    return self.async_update_reload_and_abort(
-                        entry, data_updates={REPORTS: combined}
-                    )
-        return self.async_show_form(step_id=step_id, data_schema=SCHEMA, errors=errors)
+                return self._save({
+                    CONF_USERNAME: username, CONF_PASSWORD: password, CONF_SAVED: dt_util.utcnow().isoformat()})
+        schema = self.add_suggested_values_to_schema(SCHEMA, {CONF_USERNAME: (user_input or {}).get(CONF_USERNAME, "")})
+        return self.async_show_form(step_id="automatic", data_schema=schema, errors=errors)
+
+    async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Only the bookmark; saved credentials are deleted."""
+        return self._save({})
+
+    def _save(self, data: dict[str, Any]) -> ConfigFlowResult:
+        if self.source == SOURCE_REAUTH:
+            return self.async_update_reload_and_abort(self._get_reauth_entry(), data=data)
+        if self.source == SOURCE_RECONFIGURE:
+            return self.async_update_reload_and_abort(self._get_reconfigure_entry(), data=data)
+        return self.async_create_entry(title="GSE Ritiro Dedicato", data=data)
