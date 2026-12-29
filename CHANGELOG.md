@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0b2
+
+- Icona e logo dell'integrazione.
+- README riscritto, licenza MIT e indicazioni per la sicurezza.
+- Nessuna modifica al funzionamento.
+
 ## 0.3.0b1
 
 - Lettura automatica una volta al mese con le credenziali del GSE, facoltativa: si attiva da **Riconfigura**.

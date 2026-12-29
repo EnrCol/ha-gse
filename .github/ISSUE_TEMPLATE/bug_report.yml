@@ -1,0 +1,44 @@
+name: Segnalazione di un problema
+description: Qualcosa non funziona come descritto.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Non inserire dati personali**: niente codice fiscale, password, numeri di pratica, importi reali o file `.storage`.
+  - type: input
+    id: version
+    attributes:
+      label: Versione dell'integrazione
+      placeholder: "0.3.0b2"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Versione di Home Assistant
+      placeholder: "2026.12.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Modo di lettura
+      options:
+        - Lettura automatica
+        - Preferito del browser
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Cosa è successo
+      description: Cosa hai fatto, cosa ti aspettavi e cosa è successo invece.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Registro
+      description: Le righe di `custom_components.gse` nel registro di Home Assistant. Rileggile prima di incollarle.
+      render: text
